@@ -11,6 +11,7 @@ interface IntroOverlayProps {
 }
 
 const WAVE_BARS = [0.45, 0.85, 0.6, 1.0, 0.7, 0.9, 0.5, 0.75, 0.4];
+const SHORT_GREETING = `Hi, I'm ${PROFILE.shortName}, ${PROFILE.designation}.`;
 
 export function IntroOverlay({ onComplete }: IntroOverlayProps) {
   const [visible, setVisible] = useState(true);
@@ -33,10 +34,10 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
     setTimeout(() => {
       setVisible(false);
       onComplete();
-    }, 450);
+    }, 280);
   };
 
-  const handleTapToHear = () => {
+  const speakGreeting = () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -52,8 +53,8 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
     }
 
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(PROFILE.introScript);
-    utterance.rate = 0.98;
+    const utterance = new SpeechSynthesisUtterance(SHORT_GREETING);
+    utterance.rate = 1.05;
     utterance.pitch = 1.0;
 
     utterance.onstart = () => setIsSpeaking(true);
@@ -61,7 +62,7 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
       setIsSpeaking(false);
       timerRef.current = setTimeout(() => {
         dismiss();
-      }, 900);
+      }, 450);
     };
     utterance.onerror = () => setIsSpeaking(false);
 
@@ -84,8 +85,9 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
     };
     window.addEventListener("keydown", onKeyDown);
 
-    const t1 = setTimeout(() => setStep("stage"), 380);
-    timerRef.current = setTimeout(() => dismiss(), 5200);
+    // Fast entrance: photo appears in center in 150ms, auto-completes in 2.6s unless user taps to hear
+    const t1 = setTimeout(() => setStep("stage"), 150);
+    timerRef.current = setTimeout(() => dismiss(), 2600);
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
@@ -107,47 +109,46 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
           initial={{ opacity: 1 }}
           animate={{ opacity: step === "exit" ? 0 : 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#03050c] px-4"
         >
-          {/* Light sweep beam */}
+          {/* Fast light sweep */}
           <motion.div
             aria-hidden="true"
             initial={{ x: "-120%", opacity: 0.2 }}
             animate={{ x: "140%", opacity: [0.1, 0.85, 0.1] }}
-            transition={{ duration: 1.2, ease: "easeInOut" }}
+            transition={{ duration: 0.65, ease: "easeOut" }}
             className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-cyan-400/25 to-transparent blur-2xl"
           />
 
           {/* Centered Talking Photo Stage */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 16 }}
+            initial={{ opacity: 0, scale: 0.94, y: 10 }}
             animate={
               step === "stage" || step === "exit"
                 ? { opacity: 1, scale: 1, y: 0 }
-                : { opacity: 0, scale: 0.9, y: 16 }
+                : { opacity: 0, scale: 0.94, y: 10 }
             }
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 flex max-w-lg flex-col items-center text-center"
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 flex max-w-md flex-col items-center text-center"
           >
-            {/* Rim-lit centered photo */}
-            <div className="relative mb-6">
+            <div className="relative mb-5">
               <div
                 aria-hidden="true"
-                className={`absolute -inset-3 rounded-full bg-gradient-to-tr from-cyan-400/45 via-transparent to-amber-400/45 blur-2xl transition-opacity duration-500 ${
-                  isSpeaking ? "opacity-100 scale-105" : "opacity-70"
+                className={`absolute -inset-3 rounded-full bg-gradient-to-tr from-cyan-400/45 via-transparent to-amber-400/45 blur-2xl transition-opacity duration-300 ${
+                  isSpeaking ? "opacity-100 scale-105" : "opacity-75"
                 }`}
               />
 
               <motion.div
                 animate={
                   isSpeaking
-                    ? { scale: [1, 1.025, 1] }
+                    ? { scale: [1, 1.03, 1] }
                     : { scale: 1 }
                 }
                 transition={
                   isSpeaking
-                    ? { repeat: Infinity, duration: 1.4, ease: "easeInOut" }
+                    ? { repeat: Infinity, duration: 1.1, ease: "easeInOut" }
                     : undefined
                 }
                 className={`relative h-44 w-44 overflow-hidden rounded-full border-2 bg-[#0a1020] shadow-2xl sm:h-52 sm:w-52 ${
@@ -187,7 +188,7 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
                       isSpeaking
                         ? {
                             repeat: Infinity,
-                            duration: 0.75 + i * 0.06,
+                            duration: 0.65 + i * 0.05,
                             ease: "easeInOut",
                           }
                         : undefined
@@ -201,26 +202,21 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
             <p className="mt-2 font-mono text-xs uppercase tracking-[0.25em] text-cyan-400">
               {PROFILE.designation}
             </p>
-            <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
               {PROFILE.name}
             </h1>
-
-            {/* Captions */}
-            <p className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs leading-relaxed text-slate-200 backdrop-blur-md sm:text-sm">
-              &ldquo;{PROFILE.introScript}&rdquo;
-            </p>
 
             {/* Controls */}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={handleTapToHear}
+                onClick={speakGreeting}
                 className="inline-flex items-center gap-2 rounded-full border border-cyan-400/50 bg-cyan-400/15 px-5 py-2.5 font-mono text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 {isSpeaking ? (
                   <>
                     <Volume2 className="h-4 w-4 text-cyan-300" />
-                    Speaking... (Tap to stop)
+                    Speaking...
                   </>
                 ) : (
                   <>

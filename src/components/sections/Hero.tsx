@@ -5,11 +5,9 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   ArrowDownRight,
-  Download,
   Volume2,
   VolumeX,
   RotateCcw,
-  Captions,
 } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/icons/BrandIcons";
 import { PROFILE } from "@/data/profile";
@@ -26,7 +24,6 @@ export function Hero({ introDone }: HeroProps) {
   const [photoMissing, setPhotoMissing] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [showCaptions, setShowCaptions] = useState(true);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -61,8 +58,10 @@ export function Hero({ introDone }: HeroProps) {
         return;
       }
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(PROFILE.introScript);
-      utterance.rate = 0.98;
+      const utterance = new SpeechSynthesisUtterance(
+        `Hi, I'm ${PROFILE.shortName}, ${PROFILE.designation}.`
+      );
+      utterance.rate = 1.04;
       utterance.onend = () => setIsSpeaking(false);
       utterance.onerror = () => setIsSpeaking(false);
       setIsSpeaking(true);
@@ -103,7 +102,7 @@ export function Hero({ introDone }: HeroProps) {
             {PROFILE.tagline}
           </p>
 
-          {/* Primary CTAs */}
+          {/* Primary CTA */}
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <a
               href="#projects"
@@ -111,15 +110,6 @@ export function Hero({ introDone }: HeroProps) {
             >
               View Projects
               <ArrowDownRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
-            </a>
-
-            <a
-              href={PROFILE.media.resume}
-              download="Koduru_Jagadeesh_Babu_Resume.pdf"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition hover:border-amber-400/50 hover:bg-amber-400/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              <Download className="h-4 w-4 text-amber-400" />
-              Download Resume
             </a>
           </div>
 
@@ -267,30 +257,7 @@ export function Hero({ introDone }: HeroProps) {
                     )}
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => setShowCaptions((c) => !c)}
-                  aria-label={showCaptions ? "Hide captions" : "Show captions"}
-                  aria-pressed={showCaptions}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition ${
-                    showCaptions
-                      ? "border-cyan-400/40 bg-cyan-400/15 text-cyan-200"
-                      : "border-white/15 bg-[#050811]/80 text-slate-400"
-                  }`}
-                >
-                  <Captions className="h-3.5 w-3.5" />
-                </button>
               </div>
-
-              {/* Captions bar */}
-              {showCaptions && (
-                <div className="absolute inset-x-3 bottom-3 rounded-xl border border-white/10 bg-[#050811]/85 p-3 backdrop-blur-md">
-                  <p className="text-xs leading-relaxed text-slate-200">
-                    &ldquo;{PROFILE.introScript}&rdquo;
-                  </p>
-                </div>
-              )}
             </div>
           </div>
         </motion.div>
