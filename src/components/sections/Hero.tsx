@@ -25,6 +25,7 @@ export function Hero({ introDone }: HeroProps) {
   const [videoMissing, setVideoMissing] = useState(false);
   const [photoMissing, setPhotoMissing] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [showCaptions, setShowCaptions] = useState(true);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
@@ -39,16 +40,33 @@ export function Hero({ introDone }: HeroProps) {
   const resetTilt = () => setTilt({ x: 0, y: 0 });
 
   const toggleAudio = () => {
-    const vid = videoRef.current;
-    if (!vid) return;
-    if (isMuted) {
-      vid.muted = false;
-      vid.currentTime = 0;
-      vid.play().catch(() => {});
-      setIsMuted(false);
-    } else {
-      vid.muted = true;
-      setIsMuted(true);
+    if (!videoMissing && videoRef.current) {
+      const vid = videoRef.current;
+      if (isMuted) {
+        vid.muted = false;
+        vid.currentTime = 0;
+        vid.play().catch(() => {});
+        setIsMuted(false);
+      } else {
+        vid.muted = true;
+        setIsMuted(true);
+      }
+      return;
+    }
+
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        setIsSpeaking(false);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(PROFILE.introScript);
+      utterance.rate = 0.98;
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      setIsSpeaking(true);
+      window.speechSynthesis.speak(utterance);
     }
   };
 
@@ -231,9 +249,23 @@ export function Hero({ introDone }: HeroProps) {
                     </button>
                   </div>
                 ) : (
-                  <span className="rounded-full border border-white/10 bg-[#050811]/75 px-3 py-1 font-mono text-[11px] text-slate-300 backdrop-blur-md">
-                    AI Intro
-                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleAudio}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-[#050811]/80 px-3 py-1.5 font-mono text-xs font-medium text-cyan-200 backdrop-blur-md transition hover:border-cyan-300 hover:bg-cyan-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  >
+                    {isSpeaking ? (
+                      <>
+                        <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
+                        Speaking...
+                      </>
+                    ) : (
+                      <>
+                        <VolumeX className="h-3.5 w-3.5 text-amber-400" />
+                        Tap to hear me
+                      </>
+                    )}
+                  </button>
                 )}
 
                 <button
