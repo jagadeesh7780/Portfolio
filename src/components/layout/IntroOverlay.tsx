@@ -18,7 +18,6 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
   const [step, setStep] = useState<"sweep" | "stage" | "exit">("sweep");
   const [isSpeaking, setIsSpeaking] = useState(true);
   const [photoError, setPhotoError] = useState(false);
-  const [videoMissing, setVideoMissing] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spokenRef = useRef(false);
 
@@ -95,10 +94,9 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
     const t1 = setTimeout(() => {
       setStep("stage");
       trySpeak();
-    }, 140);
+    }, 120);
 
-    // Auto-enter complete website quickly after greeting window
-    timerRef.current = setTimeout(() => dismiss(), 3400);
+    timerRef.current = setTimeout(() => dismiss(), 3500);
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
@@ -133,7 +131,7 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
             className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-cyan-400/25 to-transparent blur-2xl"
           />
 
-          {/* Centered Talking Photo Stage */}
+          {/* Centered Full Photo Stage */}
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 10 }}
             animate={
@@ -142,15 +140,15 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
                 : { opacity: 0, scale: 0.94, y: 10 }
             }
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 flex max-w-md flex-col items-center text-center"
+            className="relative z-10 flex w-full max-w-lg flex-col items-center text-center"
           >
-            <div className="relative mb-5">
+            <div className="relative mb-6 w-full max-w-[420px]">
               {/* Speaking aura */}
               <motion.div
                 aria-hidden="true"
                 animate={
                   isSpeaking
-                    ? { scale: [1, 1.08, 1], opacity: [0.7, 1, 0.7] }
+                    ? { scale: [1, 1.05, 1], opacity: [0.7, 1, 0.7] }
                     : { scale: 1, opacity: 0.65 }
                 }
                 transition={{
@@ -158,37 +156,29 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
                   duration: 1.2,
                   ease: "easeInOut",
                 }}
-                className="absolute -inset-3 rounded-full bg-gradient-to-tr from-cyan-400/45 via-transparent to-amber-400/45 blur-2xl"
+                className="absolute -inset-3 rounded-3xl bg-gradient-to-tr from-cyan-400/45 via-transparent to-amber-400/45 blur-2xl"
               />
 
-              {/* Head-movement animated portrait / optional talking video */}
+              {/* Full photo with gentle right-and-left movement while talking */}
               <motion.div
                 animate={
                   isSpeaking
                     ? {
-                        rotate: [0, -1.6, 1.4, -1.0, 0],
-                        y: [0, -3, 1, -2, 0],
-                        scale: [1, 1.025, 1.01, 1.02, 1],
+                        x: [0, 6, -6, 4, -4, 0],
+                        rotate: [0, 1.5, -1.5, 1.0, -1.0, 0],
+                        y: [0, -2, 0, -2, 0],
+                        scale: [1, 1.02, 1.01, 1.02, 1],
                       }
-                    : { rotate: 0, y: 0, scale: 1 }
+                    : { x: 0, rotate: 0, y: 0, scale: 1 }
                 }
                 transition={
                   isSpeaking
-                    ? { repeat: Infinity, duration: 2.0, ease: "easeInOut" }
+                    ? { repeat: Infinity, duration: 2.2, ease: "easeInOut" }
                     : undefined
                 }
-                className="relative h-44 w-44 overflow-hidden rounded-full border-2 border-cyan-400/80 bg-[#0a1020] shadow-2xl sm:h-52 sm:w-52"
+                className="relative aspect-[16/10] w-full overflow-hidden rounded-3xl border-2 border-cyan-400/80 bg-[#0a1020] shadow-2xl"
               >
-                {!videoMissing ? (
-                  <video
-                    src={PROFILE.media.video}
-                    autoPlay
-                    playsInline
-                    muted={false}
-                    onError={() => setVideoMissing(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : !photoError ? (
+                {!photoError ? (
                   <Image
                     src={PROFILE.media.photo}
                     alt={PROFILE.name}
@@ -206,7 +196,7 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
               </motion.div>
 
               {/* Voice Waveform Pill */}
-              <div className="absolute -bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-cyan-400/40 bg-[#050811]/95 px-3.5 py-1.5 backdrop-blur-md">
+              <div className="absolute -bottom-3.5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-cyan-400/40 bg-[#050811]/95 px-3.5 py-1.5 backdrop-blur-md">
                 {WAVE_BARS.map((height, i) => (
                   <motion.span
                     key={i}
