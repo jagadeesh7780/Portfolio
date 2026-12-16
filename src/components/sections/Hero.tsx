@@ -180,7 +180,7 @@ export function Hero({ introDone }: HeroProps) {
                   fill
                   unoptimized
                   onError={() => setPhotoMissing(true)}
-                  className="animate-slow-zoom object-contain object-bottom pt-4"
+                  className="animate-slow-zoom object-cover object-center"
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-[#0d162d] to-[#060a16] p-6 text-center">

@@ -10,7 +10,7 @@ export const PROFILE = {
   introScript:
     "Hi, I'm Jagadeesh Babu, a Full Stack AI Developer. I build AI agents, RAG systems and web apps. Welcome to my portfolio.",
   media: {
-    photo: "/photo.png",
+    photo: "/photo.jpg",
     video: "/intro.mp4",
     resume: "/resume.pdf",
   },
