@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { Volume2, VolumeX, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PROFILE } from "@/data/profile";
 
 interface IntroOverlayProps {
@@ -16,9 +16,11 @@ const SHORT_GREETING = `Hi, I'm ${PROFILE.shortName}, ${PROFILE.designation}.`;
 export function IntroOverlay({ onComplete }: IntroOverlayProps) {
   const [visible, setVisible] = useState(true);
   const [step, setStep] = useState<"sweep" | "stage" | "exit">("sweep");
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(true);
   const [photoError, setPhotoError] = useState(false);
+  const [videoMissing, setVideoMissing] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const spokenRef = useRef(false);
 
   const stopSpeech = () => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -34,40 +36,40 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
     setTimeout(() => {
       setVisible(false);
       onComplete();
-    }, 280);
+    }, 260);
   };
 
-  const speakGreeting = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+  const trySpeak = () => {
+    if (
+      spokenRef.current ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window)
+    ) {
       return;
     }
 
-    if (isSpeaking) {
-      stopSpeech();
-      return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(SHORT_GREETING);
+      utterance.rate = 1.04;
+      utterance.pitch = 1.0;
+
+      utterance.onstart = () => {
+        spokenRef.current = true;
+        setIsSpeaking(true);
+      };
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        timerRef.current = setTimeout(() => dismiss(), 350);
+      };
+      utterance.onerror = () => {
+        setIsSpeaking(false);
+      };
+
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // Browser blocked autoplay until user gesture
     }
-
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(SHORT_GREETING);
-    utterance.rate = 1.05;
-    utterance.pitch = 1.0;
-
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      timerRef.current = setTimeout(() => {
-        dismiss();
-      }, 450);
-    };
-    utterance.onerror = () => setIsSpeaking(false);
-
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
   };
 
   useEffect(() => {
@@ -83,14 +85,24 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") dismiss();
     };
-    window.addEventListener("keydown", onKeyDown);
+    const onFirstGesture = () => {
+      trySpeak();
+    };
 
-    // Fast entrance: photo appears in center in 150ms, auto-completes in 2.6s unless user taps to hear
-    const t1 = setTimeout(() => setStep("stage"), 150);
-    timerRef.current = setTimeout(() => dismiss(), 2600);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onFirstGesture, { once: true });
+
+    const t1 = setTimeout(() => {
+      setStep("stage");
+      trySpeak();
+    }, 140);
+
+    // Auto-enter complete website quickly after greeting window
+    timerRef.current = setTimeout(() => dismiss(), 3400);
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onFirstGesture);
       clearTimeout(t1);
       if (timerRef.current) clearTimeout(timerRef.current);
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -109,7 +121,7 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
           initial={{ opacity: 1 }}
           animate={{ opacity: step === "exit" ? 0 : 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#03050c] px-4"
         >
           {/* Fast light sweep */}
@@ -117,7 +129,7 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
             aria-hidden="true"
             initial={{ x: "-120%", opacity: 0.2 }}
             animate={{ x: "140%", opacity: [0.1, 0.85, 0.1] }}
-            transition={{ duration: 0.65, ease: "easeOut" }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
             className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-cyan-400/25 to-transparent blur-2xl"
           />
 
@@ -129,33 +141,54 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
                 ? { opacity: 1, scale: 1, y: 0 }
                 : { opacity: 0, scale: 0.94, y: 10 }
             }
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 flex max-w-md flex-col items-center text-center"
           >
             <div className="relative mb-5">
-              <div
+              {/* Speaking aura */}
+              <motion.div
                 aria-hidden="true"
-                className={`absolute -inset-3 rounded-full bg-gradient-to-tr from-cyan-400/45 via-transparent to-amber-400/45 blur-2xl transition-opacity duration-300 ${
-                  isSpeaking ? "opacity-100 scale-105" : "opacity-75"
-                }`}
+                animate={
+                  isSpeaking
+                    ? { scale: [1, 1.08, 1], opacity: [0.7, 1, 0.7] }
+                    : { scale: 1, opacity: 0.65 }
+                }
+                transition={{
+                  repeat: Infinity,
+                  duration: 1.2,
+                  ease: "easeInOut",
+                }}
+                className="absolute -inset-3 rounded-full bg-gradient-to-tr from-cyan-400/45 via-transparent to-amber-400/45 blur-2xl"
               />
 
+              {/* Head-movement animated portrait / optional talking video */}
               <motion.div
                 animate={
                   isSpeaking
-                    ? { scale: [1, 1.03, 1] }
-                    : { scale: 1 }
+                    ? {
+                        rotate: [0, -1.6, 1.4, -1.0, 0],
+                        y: [0, -3, 1, -2, 0],
+                        scale: [1, 1.025, 1.01, 1.02, 1],
+                      }
+                    : { rotate: 0, y: 0, scale: 1 }
                 }
                 transition={
                   isSpeaking
-                    ? { repeat: Infinity, duration: 1.1, ease: "easeInOut" }
+                    ? { repeat: Infinity, duration: 2.0, ease: "easeInOut" }
                     : undefined
                 }
-                className={`relative h-44 w-44 overflow-hidden rounded-full border-2 bg-[#0a1020] shadow-2xl sm:h-52 sm:w-52 ${
-                  isSpeaking ? "border-cyan-400" : "border-white/20"
-                }`}
+                className="relative h-44 w-44 overflow-hidden rounded-full border-2 border-cyan-400/80 bg-[#0a1020] shadow-2xl sm:h-52 sm:w-52"
               >
-                {!photoError ? (
+                {!videoMissing ? (
+                  <video
+                    src={PROFILE.media.video}
+                    autoPlay
+                    playsInline
+                    muted={false}
+                    onError={() => setVideoMissing(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : !photoError ? (
                   <Image
                     src={PROFILE.media.photo}
                     alt={PROFILE.name}
@@ -206,26 +239,7 @@ export function IntroOverlay({ onComplete }: IntroOverlayProps) {
               {PROFILE.name}
             </h1>
 
-            {/* Controls */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={speakGreeting}
-                className="inline-flex items-center gap-2 rounded-full border border-cyan-400/50 bg-cyan-400/15 px-5 py-2.5 font-mono text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-              >
-                {isSpeaking ? (
-                  <>
-                    <Volume2 className="h-4 w-4 text-cyan-300" />
-                    Speaking...
-                  </>
-                ) : (
-                  <>
-                    <VolumeX className="h-4 w-4 text-amber-400" />
-                    Tap to hear me
-                  </>
-                )}
-              </button>
-
+            <div className="mt-6 flex items-center justify-center">
               <button
                 type="button"
                 onClick={dismiss}
