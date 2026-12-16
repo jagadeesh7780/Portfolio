@@ -3,12 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import {
-  ArrowDownRight,
-  Volume2,
-  VolumeX,
-  RotateCcw,
-} from "lucide-react";
+import { ArrowDownRight } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/icons/BrandIcons";
 import { PROFILE } from "@/data/profile";
 
@@ -17,13 +12,8 @@ interface HeroProps {
 }
 
 export function Hero({ introDone }: HeroProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-
-  const [videoMissing, setVideoMissing] = useState(false);
   const [photoMissing, setPhotoMissing] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -35,46 +25,6 @@ export function Hero({ introDone }: HeroProps) {
   };
 
   const resetTilt = () => setTilt({ x: 0, y: 0 });
-
-  const toggleAudio = () => {
-    if (!videoMissing && videoRef.current) {
-      const vid = videoRef.current;
-      if (isMuted) {
-        vid.muted = false;
-        vid.currentTime = 0;
-        vid.play().catch(() => {});
-        setIsMuted(false);
-      } else {
-        vid.muted = true;
-        setIsMuted(true);
-      }
-      return;
-    }
-
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      if (isSpeaking) {
-        window.speechSynthesis.cancel();
-        setIsSpeaking(false);
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(
-        `Hi, I'm ${PROFILE.shortName}, ${PROFILE.designation}.`
-      );
-      utterance.rate = 1.04;
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      setIsSpeaking(true);
-      window.speechSynthesis.speak(utterance);
-    }
-  };
-
-  const replayVideo = () => {
-    const vid = videoRef.current;
-    if (!vid) return;
-    vid.currentTime = 0;
-    vid.play().catch(() => {});
-  };
 
   return (
     <section
@@ -143,7 +93,7 @@ export function Hero({ introDone }: HeroProps) {
           </div>
         </motion.div>
 
-        {/* Right: Rim-lit Talking Video / Photo Frame (stacks above text on mobile) */}
+        {/* Right: Rim-lit Photo Frame (stacks above text on mobile) */}
         <motion.div
           initial={{ opacity: 0, scale: 0.94 }}
           animate={
@@ -168,25 +118,15 @@ export function Hero({ introDone }: HeroProps) {
               className="absolute -inset-2 rounded-[2rem] bg-gradient-to-tr from-cyan-500/35 via-transparent to-amber-500/35 opacity-80 blur-2xl"
             />
 
-            {/* Media container */}
+            {/* Photo container */}
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#0a1020] shadow-2xl">
-              {!videoMissing ? (
-                <video
-                  ref={videoRef}
-                  src={PROFILE.media.video}
-                  autoPlay
-                  muted
-                  playsInline
-                  loop
-                  onError={() => setVideoMissing(true)}
-                  className="animate-slow-zoom h-full w-full object-cover"
-                />
-              ) : !photoMissing ? (
+              {!photoMissing ? (
                 <Image
                   src={PROFILE.media.photo}
                   alt={PROFILE.name}
                   fill
                   unoptimized
+                  priority
                   onError={() => setPhotoMissing(true)}
                   className="animate-slow-zoom object-cover object-center"
                 />
@@ -195,69 +135,14 @@ export function Hero({ introDone }: HeroProps) {
                   <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-full border border-cyan-400/40 bg-cyan-400/10 font-display text-3xl font-extrabold text-cyan-300 shadow-[0_0_40px_rgba(34,211,238,0.2)]">
                     JB
                   </div>
-                  <p className="font-mono text-xs text-slate-400">
-                    Add <code className="text-cyan-300">public/intro.mp4</code> or{" "}
-                    <code className="text-amber-300">public/photo.png</code>
-                  </p>
                 </div>
               )}
 
               {/* Subtle rim vignette */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050811] via-transparent to-transparent opacity-80"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050811]/70 via-transparent to-transparent"
               />
-
-              {/* Top controls: Tap to hear me / Captions */}
-              <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                {!videoMissing ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={toggleAudio}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-[#050811]/80 px-3 py-1.5 font-mono text-xs font-medium text-cyan-200 backdrop-blur-md transition hover:border-cyan-300 hover:bg-cyan-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                    >
-                      {isMuted ? (
-                        <>
-                          <VolumeX className="h-3.5 w-3.5 text-amber-400" />
-                          Tap to hear me
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
-                          Sound On
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={replayVideo}
-                      aria-label="Replay intro video"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#050811]/80 text-slate-300 backdrop-blur-md transition hover:border-white/30 hover:text-white"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={toggleAudio}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-[#050811]/80 px-3 py-1.5 font-mono text-xs font-medium text-cyan-200 backdrop-blur-md transition hover:border-cyan-300 hover:bg-cyan-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                  >
-                    {isSpeaking ? (
-                      <>
-                        <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
-                        Speaking...
-                      </>
-                    ) : (
-                      <>
-                        <VolumeX className="h-3.5 w-3.5 text-amber-400" />
-                        Tap to hear me
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
             </div>
           </div>
         </motion.div>
